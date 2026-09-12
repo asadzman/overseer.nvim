@@ -182,14 +182,23 @@ M = {
         and vim.api.nvim_buf_is_loaded(bufnr)
     end,
     run = function(task)
-      local lines = vim.api.nvim_buf_get_lines(assert(task:get_bufnr()), 0, -1, true)
-      vim.fn.setqflist({}, " ", {
-        title = task.name,
-        lines = lines,
-        -- Peep into the default component params to fetch the errorformat
-        ---@diagnostic disable-next-line: invisible
-        efm = task.default_component_params.errorformat,
-      })
+      local ok, bufix_api = pcall(require, "bufix.api")
+      if not ok then
+        vim.notify("bufix.nvim is not installed", vim.log.levels.ERROR)
+        return
+      end
+
+      local bufnr = task:get_bufnr()
+      if type(bufnr) ~= "number" or not vim.api.nvim_buf_is_valid(bufnr) then
+        vim.notify(
+          ("bad bufnr: %s (%s)"):format(vim.inspect(bufnr), type(bufnr)),
+          vim.log.levels.ERROR
+        )
+        return
+      end
+
+      bufix_api.register_buf(bufnr)
+      bufix_api.send_to_qflist(bufnr)
       vim.cmd("botright copen")
     end,
   },
